@@ -20,7 +20,7 @@
       <span class="stat hide-sm">Rating <b>${r.overall}</b></span>
       <div class="spacer"></div><button class="pri" data-a="next" id="nextBtn">${S.cal[S.week] ? (Sim.weekStatus(S)[Sim.absWeek(S)] === 'closed' ? '🚧 NEXT WEEK ▶' : 'RACE DAY ▶') : 'NEXT WEEK ▶'}</button>`;
   }
-  function rail() { return RAIL.map(([id, ic, nm]) => `<button data-a="nav" data-v="${id}" class="${screen === id || (screen === 'editor' && id === 'track') ? 'on' : ''}"><i>${ic}</i>${nm}</button>`).join(''); }
+  function rail() { return RAIL.map(([id, ic, nm]) => `<button data-a="nav" data-v="${id}" class="${screen === id || ((screen === 'editor' || screen === 'history') && id === 'track') ? 'on' : ''}"><i>${ic}</i>${nm}</button>`).join(''); }
   const bar = (n, v) => `<div class="bar"><span>${n}</span><div class="meter"><i style="width:${v}%"></i></div><b>${v}</b></div>`;
   const ratingBars = r => bar('Safety', r.safety) + bar('Facilities', r.facilities) + bar('Capacity', r.capacity) + bar('Race Quality', r.surface) + bar('Prestige', r.prestige);
 
@@ -45,14 +45,20 @@
     },
     track() {
       const r = Sim.ratings(S), t = S.track, busy = Sim.trackBusy(S);
-      return `<div class="cols"><div class="card"><div class="row" style="justify-content:space-between"><h2>${t.name}</h2><button class="pri" data-a="edit" ${busy ? 'disabled' : ''}>${busy ? '🚧 Under construction' : '✏️ Reshape track'}</button></div>
-        <canvas class="prev" id="trackCv"></canvas><small class="stat">${CATEGORIES[S.cat].name} · ${r.geo.length.toFixed(2)} mi · ${r.geo.turns} turns · ${t.banking != null ? t.banking + '° banking · ' : ''}${t.width} ft wide · value ${M(Sim.trackValue(t))}</small>
-        <h3>Construction queue</h3>${queueHTML(false)}
+      return `<div class="card"><div class="row" style="justify-content:space-between"><h2>${t.name}</h2><div class="row"><button data-a="nav" data-v="history">📜 Track History</button><button class="pri" data-a="edit" ${busy ? 'disabled' : ''}>${busy ? '🚧 Under construction' : '✏️ Reshape track'}</button></div></div>
+        <canvas class="prev wide" id="trackCv"></canvas><small class="stat">${CATEGORIES[S.cat].name} · ${r.geo.length.toFixed(2)} mi · ${r.geo.turns} turns · ${t.banking != null ? t.banking + '° banking · ' : ''}${t.width} ft wide · value ${M(Sim.trackValue(t))}</small></div>
+        <div class="cols" style="margin-top:10px"><div class="card"><h3>Construction queue</h3>${queueHTML(false)}
         <div class="row" style="margin-top:6px;justify-content:space-between"><small class="stat">Build crews: <b>${S.crews}</b>/2${S.crews > 1 ? ' · wages ' + M(CREW_WEEKLY) + '/wk' : ''}</small>${S.crews < 2 ? `<button data-a="crew" ${S.cash < CREW2_COST ? 'disabled' : ''}>+ 2nd crew ${M(CREW2_COST)}</button>` : ''}</div>
         <h3>New track types</h3>${convertHTML()}</div>
         <div class="card"><h3>Facilities</h3><small class="stat">Facility work keeps the track open at 75% seating.</small>${Object.entries(FACILITIES).map(([k, f]) => { const lv = S.fac[k], mx = lv >= f.max, pl = Sim.facPlan(S, k), q = S.projects.find(p => p.key === k);
           const btn = mx ? '<button disabled>MAX</button>' : q ? `<button disabled>🚧 ${q.left}w</button>` : `<button data-a="up" data-v="${k}" ${S.cash < pl.cost ? 'disabled' : ''}>▲ ${M(pl.cost)} · ${pl.weeks}w</button>`;
           return `<div class="row frow"><div><b>${f.name}</b> Lv${lv}/${f.max}<br><small class="stat">${k === 'seats' ? SEATS[lv].toLocaleString() + ' seats' : f.desc}</small></div>${btn}</div>`; }).join('')}</div></div>`;
+    },
+    history() {
+      const H = S.history || [];
+      return `<div class="row" style="justify-content:space-between"><h2>Track History — ${S.track.name}</h2><button data-a="nav" data-v="track">◀ Track</button></div>
+        <small class="stat" style="white-space:normal">A snapshot is saved every time a project finishes. Oldest first.</small>
+        <div class="hist">${H.map((e, i) => `<div class="card hcard${i === H.length - 1 ? ' now' : ''}"><canvas class="hcv" data-h="${i}"></canvas><div class="hl"><b>S${e.season} W${e.week}</b> – ${e.label}</div><small class="stat">${CATEGORIES[e.cat].name} · ${SEATS[e.fac.seats].toLocaleString()} seats</small></div>`).join('')}</div>`;
     },
     editor() {
       const C = CATEGORIES[S.cat], t = draft, r = Sim.ratings(S, t), cost = Sim.buildCost(S, t), okLen = r.geo.length >= C.len[0] - 1e-6 && r.geo.length <= C.len[1] + 1e-6;
@@ -164,10 +170,13 @@
     requestAnimationFrame(after);
   }
   function after() {
-    if (screen === 'new') { const st = STARTER, t = { cat: st.cat, kind: 'oval', name: st.name, shape: st.shape, length: st.length, banking: st.banking, width: st.width, surface: st.surface }; const cv = $('#startCv'); if (cv) Track.draw(cv, t, Track.geometry(t)); }
-    if (screen === 'track') Track.draw($('#trackCv'), S.track, Track.geometry(S.track));
+    if (screen === 'new') { const st = STARTER, t = { cat: st.cat, kind: 'oval', name: st.name, shape: st.shape, length: st.length, banking: st.banking, width: st.width, surface: st.surface }; const cv = $('#startCv'); if (cv) Track.draw(cv, t, Track.geometry(t), { fac: st.fac }); }
+    if (screen === 'track') Track.draw($('#trackCv'), S.track, Track.geometry(S.track), { fac: S.fac, projects: projView() });
+    if (screen === 'history') document.querySelectorAll('canvas.hcv').forEach(cv => { const e = S.history[+cv.dataset.h]; if (e) Track.draw(cv, e.track, Track.geometry(e.track), { fac: e.fac, mini: true }); });
     if (screen === 'editor') drawEditor();
   }
+  // construction queue for the track drawing: each project with whether a crew is on it
+  function projView() { const now = Sim.absWeek(S); return Sim.timeline(S).map(({ p, start }) => Object.assign({}, p, { active: start <= now })); }
   function drawEditor() { const cv = $('#edCv'); if (cv) Track.draw(cv, draft, Track.geometry(draft), { points: draft.kind === 'spline', sel }); }
   function refreshEdStats() {
     const C = CATEGORIES[S.cat], r = Sim.ratings(S, draft), g = r.geo;
@@ -196,7 +205,8 @@
     requestAnimationFrame(() => {
       stopAnim = Track.animate($('#watchCv'), S.track, Track.geometry(S.track), e.field, order, e.laps,
         (lap, li) => { const el = $('#watchInfo'); if (el) el.textContent = `Lap ${lap}/${e.laps} · Leader #${e.field[li].num} ${e.field[li].name}`; },
-        () => { const el = $('#watchInfo'); if (el) el.textContent = `🏁 Checkered flag — #${e.results[0].num} ${e.results[0].name} wins!`; });
+        () => { const el = $('#watchInfo'); if (el) el.textContent = `🏁 Checkered flag — #${e.results[0].num} ${e.results[0].name} wins!`; },
+        { fac: S.fac, projects: projView(), night: S.fac.lights > 0 });
     });
   }
   const TUT = [
@@ -211,7 +221,7 @@
 
   function act(a, v) {
     switch (a) {
-      case 'nav': screen = v; break;
+      case 'nav': screen = v; render(); $('#main').scrollTop = 0; return;
       case 'home': save(); location.href = '../'; return;
       case 'continue': S = load(); screen = 'hq'; break;
       case 'start': S = Sim.newState(); screen = 'hq'; save(); render(); tutorial(); return;

@@ -80,8 +80,8 @@ const Track = (() => {
     cv.width = w * dpr; cv.height = h * dpr; const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     return { ctx, w, h };
   }
-  function fitT(poly, w, h, map, pad = 22) {
-    if (map) { const s = Math.min(w / 200, h / 100); return { s, ox: (w - 200 * s) / 2, oy: (h - 100 * s) / 2 }; }
+  function fitT(poly, w, h, map, pad = 22, mapPad = 0) {
+    if (map) { const s = Math.min((w - 2 * mapPad) / 200, (h - 2 * mapPad) / 100); return { s, ox: (w - 200 * s) / 2, oy: (h - 100 * s) / 2 }; }
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const [x, y] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const s = Math.min((w - 2 * pad) / (x1 - x0), (h - 2 * pad) / (y1 - y0));
@@ -118,6 +118,7 @@ const Track = (() => {
     const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#3b5f2c'); g.addColorStop(1, '#2f5225'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = 'rgba(255,255,255,.035)'; for (let x = -h; x < w; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 14, 0); ctx.lineTo(x + 14 + h * .5, h); ctx.lineTo(x + h * .5, h); ctx.fill(); }
     noise(ctx, w, h, w * h / 30, ['rgba(20,40,15,.35)', 'rgba(120,150,80,.25)', 'rgba(60,90,40,.4)'], 7);
+    if (fxOn) return;
     const N = geo.poly.length, runs = straights(geo), off = lw / 2 + 7;
     const stand = (ctx, len, dep) => { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(-len / 2 + 3, -dep / 2 + 3, len, dep);
       ctx.fillStyle = '#6b7078'; ctx.fillRect(-len / 2, -dep / 2, len, dep); ctx.fillStyle = '#9aa0a8';
@@ -135,7 +136,7 @@ const Track = (() => {
   function satIn(ctx, w, h, T, geo, lw) { ctx.fillStyle = 'rgba(70,110,45,.55)'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = 'rgba(255,255,255,.05)';
     for (let x = -h; x < w; x += 18) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 9, 0); ctx.lineTo(x + 9 + h * .5, h); ctx.lineTo(x + h * .5, h); ctx.fill(); }
     noise(ctx, w, h, w * h / 40, ['rgba(30,60,20,.4)', 'rgba(150,180,100,.25)'], 11);
-    // pit lane + garages on the inside of the main straight
+    if (fxOn) return; // pit lane + garages on the inside of the main straight
     const N = geo.poly.length, main = straights(geo)[0], fm = frame(T, geo, midOf(main, N)), a = P(T, geo.poly[main[0]]), b = P(T, geo.poly[main[1]]), L0 = Math.max(40, Math.hypot(b[0] - a[0], b[1] - a[1]) * .8);
     const fi = { p: fm.p, nx: -fm.nx, ny: -fm.ny }, pl = L0 * .85;
     box(ctx, fi, lw / 2 + 3, pl, 6, (ctx, len, dep) => { ctx.fillStyle = '#4a4c50'; ctx.fillRect(-len / 2, -dep / 2, len, dep); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(-len / 2, -dep / 2, len, .8); });
@@ -153,8 +154,8 @@ const Track = (() => {
   function vinMid(ctx, w, h, T, geo, lw) { path(ctx, T, geo.poly); ctx.strokeStyle = dots(ctx, 'rgba(29,26,23,.6)', 5, 1.1, 'vinBlk'); ctx.lineWidth = lw; ctx.stroke();
     path(ctx, T, geo.poly); ctx.strokeStyle = '#1d1a17'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); }
   function vinPost(ctx, w, h, T, geo, lw, t) {
-    ctx.fillStyle = '#c8262b'; ctx.font = 'italic bold 15px Georgia,"Times New Roman",serif'; ctx.textAlign = 'center'; ctx.fillText('Official Track Map', w / 2, h / 2 - 2);
-    ctx.fillStyle = '#1d1a17'; ctx.font = 'bold 10px Georgia,serif'; ctx.fillText(`${geo.length.toFixed(2)} MILE · ${geo.turns} TURNS`, w / 2, h / 2 + 12);
+    if (!fxOn) { ctx.fillStyle = '#c8262b'; ctx.font = 'italic bold 15px Georgia,"Times New Roman",serif'; ctx.textAlign = 'center'; ctx.fillText('Official Track Map', w / 2, h / 2 - 2);
+    ctx.fillStyle = '#1d1a17'; ctx.font = 'bold 10px Georgia,serif'; ctx.fillText(`${geo.length.toFixed(2)} MILE · ${geo.turns} TURNS`, w / 2, h / 2 + 12); }
     const cx = w - 22, cy = 26; ctx.strokeStyle = '#1d1a17'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, 11, 0, 7); ctx.stroke();
     ctx.fillStyle = '#c8262b'; ctx.beginPath(); ctx.moveTo(cx, cy - 10); ctx.lineTo(cx + 4, cy); ctx.lineTo(cx - 4, cy); ctx.fill(); ctx.fillStyle = '#1d1a17'; ctx.font = 'bold 9px Georgia,serif'; ctx.textAlign = 'center'; ctx.fillText('N', cx, cy + 9); }
   // Pixel 8-bit: render, then snap to a coarse pixel grid
@@ -182,6 +183,177 @@ const Track = (() => {
     vintage: { name: 'Vintage Program', bg: '#f0e4c6', infield: '#efe2c2', pre: vinPre, inFx: vinIn, mid: vinMid, post: vinPost, edge: '#1d1a17', edgeStreet: '#1d1a17', edgeW: 5, surface: () => '#e6d5ab', bankRGB: '200,38,43', bankMax: 0.45, sf: '#c8262b', pt: '#1d1a17', ptSel: '#c8262b', ptText: '#f0e4c6', ptFont: 'bold 11px Georgia,serif', join: 'round' },
     cartoon: { name: 'Cartoon', pad: 30, bg: '#7fd858', infield: '#a6ea6c', pre: cartPre, mid: cartMid, edge: '#111111', edgeStreet: '#111111', edgeW: 10, curbW: 4, lwMul: 1.15, curbs: ['#ff3b30', '#ffe14d'], surface: brighten, bankRGB: '255,255,255', bankMax: 0.22, checker: true, pt: '#ffe14d', ptSel: '#ff3b30', ptText: '#111', ptStroke: '#111', ptStrokeW: 3, ptFont: 'bold 12px "Comic Sans MS","Comic Neue",cursive,sans-serif', join: 'round' }
   };
+  // ===== Facilities layer (v0.3): what the owner has built, drawn around the track =====
+  let fxOn = false;
+  const FX = { // per-theme palette for buildings: ink = outlines, line = pure line drawing
+    classic: { ink: '#e8e8e8', stand: '#5a6068', roof: '#9aa3ad', bldg: '#d8d8d2', lot: '#30342f', conc: '#ffd21f', accent: '#ffd21f', cars: ['#ffd21f', '#e8e8e8', '#ff7a2f', '#4fc3f7'] },
+    retro: { ink: '#f4f1e8', stand: '#c9c4b5', roof: '#e02020', bldg: '#f4f1e8', lot: '#1a4a24', conc: '#ffcc00', accent: '#ffcc00', cars: ['#ffcc00', '#fff', '#e02020'] },
+    pitwall: { ink: '#1a1c20', stand: '#ffffff', roof: '#c9cdd2', bldg: '#ffffff', lot: '#dfe2e6', conc: '#d0021b', accent: '#d0021b', cars: ['#1a1c20', '#d0021b', '#7a7f87'] },
+    neon: { ink: '#29f0ff', stand: '#0c1433', roof: '#ff3dc8', bldg: '#141a33', lot: '#0a1029', conc: '#ff3dc8', accent: '#fff6b0', cars: ['#29f0ff', '#ff3dc8', '#fff6b0'], glowAlways: true },
+    blueprint: { ink: '#e8f1ff', stand: '#0f3d73', roof: '#0f3d73', bldg: '#0f3d73', lot: '#0f3d73', conc: '#0f3d73', accent: '#ffd21f', cars: ['rgba(232,241,255,.85)'], line: true },
+    satellite: { ink: '#2a2c30', stand: '#6b7078', roof: '#d9dcdf', bldg: '#e8e8e4', lot: '#55575b', conc: '#c33', accent: '#f0c419', cars: ['#c33', '#ddd', '#36c', '#222', '#eb3'] },
+    pixel: { ink: '#ffffff', stand: '#7c7c7c', roof: '#f83800', bldg: '#bcbcbc', lot: '#3c3c3c', conc: '#fce020', accent: '#fce020', cars: ['#f83800', '#fce020', '#fff', '#3cbcfc'] },
+    vintage: { ink: '#1d1a17', stand: '#e6d5ab', roof: '#c8262b', bldg: '#f0e4c6', lot: '#efe2c2', conc: '#c8262b', accent: '#c8262b', cars: ['#1d1a17', '#c8262b'], line: true },
+    cartoon: { ink: '#111111', stand: '#ffffff', roof: '#ff3b30', bldg: '#ffffff', lot: '#9a9a9a', conc: '#ffe14d', accent: '#ff3b30', cars: ['#ff3b30', '#ffe14d', '#3b82f6', '#fff'] }
+  };
+  const hatchCache = {};
+  function hatch(ctx, col) { if (!hatchCache[col]) { const c = document.createElement('canvas'); c.width = c.height = 6; const x = c.getContext('2d');
+      x.strokeStyle = col; x.lineWidth = 1; x.beginPath(); x.moveTo(-1, 7); x.lineTo(7, -1); x.moveTo(-1, 1); x.lineTo(1, -1); x.moveTo(5, 7); x.lineTo(7, 5); x.stroke(); hatchCache[col] = c; }
+    return ctx.createPattern(hatchCache[col], 'repeat'); }
+  // one rectangle in the current style: built = palette fill + ink outline; build = hatched scaffold outline
+  function rr(ctx, st, x, y, w, h, kind) {
+    if (w <= 0 || h <= 0) return;
+    if (st.build) { ctx.globalAlpha = st.a || 1; ctx.fillStyle = hatch(ctx, st.pal.accent); ctx.fillRect(x, y, w, h); ctx.setLineDash([2, 2]); ctx.strokeStyle = st.pal.accent; ctx.lineWidth = 1; ctx.strokeRect(x + .5, y + .5, w - 1, h - 1); ctx.setLineDash([]); ctx.globalAlpha = 1; return; }
+    ctx.fillStyle = st.pal[kind] || st.pal.bldg; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = st.pal.ink; ctx.globalAlpha = st.pal.line ? 1 : .7; ctx.lineWidth = st.pal.line ? 1 : .8; ctx.strokeRect(x + .5, y + .5, w - 1, h - 1); ctx.globalAlpha = 1;
+  }
+  function ln(ctx, st, pts, alpha = 1, w = 1, dash) { ctx.strokeStyle = st.build ? st.pal.accent : st.pal.ink; ctx.globalAlpha = alpha * (st.a || 1); ctx.lineWidth = w; ctx.setLineDash(st.build ? [2, 2] : dash || []);
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
+  function fxGeo(T, geo, lw, w, h, th) {
+    const N = geo.poly.length, sp = geo.poly.map(p => P(T, p)); let A = 0;
+    for (let i = 0; i < N; i++) { const a = sp[i], b = sp[(i + 1) % N]; A += a[0] * b[1] - b[0] * a[1]; }
+    const sg = A > 0 ? 1 : -1, cen = centroid(T, geo.poly);
+    const fr = i => { i = ((i % N) + N) % N; const a = sp[(i - 1 + N) % N], b = sp[(i + 1) % N], tx = b[0] - a[0], ty = b[1] - a[1], L = Math.hypot(tx, ty) || 1;
+      return { p: sp[i], tx: tx / L, ty: ty / L, nx: sg * ty / L, ny: -sg * tx / L }; };
+    const room = f => { let r = 1e9; if (f.nx > .01) r = Math.min(r, (w - 3 - f.p[0]) / f.nx); if (f.nx < -.01) r = Math.min(r, (f.p[0] - 3) / -f.nx);
+      if (f.ny > .01) r = Math.min(r, (h - 3 - f.p[1]) / f.ny); if (f.ny < -.01) r = Math.min(r, (f.p[1] - 3) / -f.ny); return r; };
+    const runs = straights(geo), span = r => { const a = sp[r[0]], b = sp[r[1]]; return Math.hypot(b[0] - a[0], b[1] - a[1]); };
+    let main = runs[0]; runs.forEach(r => { if (r[2] >= main[2] * .9 && fr(midOf(r, N)).ny < fr(midOf(main, N)).ny - .3) main = r; });
+    const back = runs.filter(r => r !== main && r[2] > main[2] * .3 && (fr(midOf(r, N)).nx * fr(midOf(main, N)).nx + fr(midOf(r, N)).ny * fr(midOf(main, N)).ny) < 0)[0] || null;
+    const ew = (th.edgeW || 3) / 2, off0 = lw / 2 + ew + 3, fm = fr(midOf(main, N));
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; sp.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+    const m = lw / 2 + ew + 8;
+    return { N, sp, fr, room, cen, main, back, fm, mainLen: Math.max(30, span(main)), backLen: back ? span(back) : 0, fb: back ? fr(midOf(back, N)) : null,
+      ew, off0, lw, w, h, bb: [x0 - m, y0 - m, x1 + m, y1 + m], inDist: Math.hypot(fm.p[0] - cen[0], fm.p[1] - cen[1]), oval: geo.poly.length && geo.k && true };
+  }
+  // local frame: +x along the straight, +y outward (away from the track)
+  function at(ctx, f, along, off, fn) { ctx.save(); ctx.translate(f.p[0] + f.tx * along + f.nx * off, f.p[1] + f.ty * along + f.ny * off); ctx.rotate(Math.atan2(f.ny, f.nx) - Math.PI / 2); fn(); ctx.restore();
+    return [f.p[0] + f.tx * along + f.nx * off, f.p[1] + f.ty * along + f.ny * off]; }
+  const standDep = (G, lv) => Math.max(5, Math.min(G.room(G.fm) - G.off0 - 2, (G.room(G.fm) - G.off0) * (.3 + .07 * lv)));
+  const standLen = (G, lv) => G.mainLen * Math.min(.95, .42 + .085 * lv);
+  const FXD = {
+    seats(ctx, G, lv, st) {
+      const L = standLen(G, lv), D = standDep(G, lv), secs = Math.min(7, lv + 1), gap = 2, sw = (L - gap * (secs - 1)) / secs;
+      const stand = (len, dep, n, roof) => { const w1 = (len - gap * (n - 1)) / n; for (let s = 0; s < n; s++) { const x = -len / 2 + s * (w1 + gap);
+          rr(ctx, st, x, 0, w1, dep, 'stand'); if (!st.build && dep > 5) { ctx.globalAlpha = .45; ctx.fillStyle = st.pal.ink; for (let y = 2.5; y < dep - 1.5; y += 2.5) ctx.fillRect(x + 1.5, y, w1 - 3, .6); ctx.globalAlpha = 1; }
+          if (roof) rr(ctx, st, x - .5, dep * .55, w1 + 1, dep * .45, 'roof'); } };
+      const a = at(ctx, G.fm, 0, G.off0, () => stand(L, D, secs, lv >= 4));
+      if (lv >= 5) for (const sgn of [-1, 1]) { const i = sgn < 0 ? G.main[0] - 9 : G.main[1] + 9, f = G.fr(i), d = Math.min(D * .8, G.room(f) - G.off0 - 2); if (d > 4) at(ctx, f, 0, G.off0, () => stand(G.mainLen * .22, d, 2, lv >= 6)); }
+      if (lv >= 3 && G.fb) { const d = Math.min(G.room(G.fb) - G.off0 - 2, (G.room(G.fb) - G.off0) * (.2 + .07 * (lv - 2))); if (d > 4) at(ctx, G.fb, 0, G.off0, () => stand(G.backLen * Math.min(.85, .3 + .12 * (lv - 3)), d, lv - 1, lv >= 5)); }
+      return at(ctx, G.fm, 0, G.off0 + D / 2, () => {}) || a;
+    },
+    suites(ctx, G, lv, st, fac) {
+      const D = standDep(G, fac.seats), left = G.room(G.fm) - G.off0 - D - 2, len = Math.min(G.mainLen * .4, 12 + 7 * lv), dep = Math.max(4, Math.min(3 + 2 * lv, Math.max(left, 4 + lv)));
+      const off = left >= dep ? G.off0 + D + 1 : G.off0 + D - dep;
+      at(ctx, G.fm, 0, off, () => { rr(ctx, st, -len / 2, 0, len, dep, 'bldg'); if (st.build) return; ctx.fillStyle = st.pal.accent; ctx.globalAlpha = .8;
+        for (let f = 0; f < Math.min(lv, Math.floor(dep / 2)); f++) ctx.fillRect(-len / 2 + 2, 1.5 + f * 2, len - 4, .8); ctx.globalAlpha = 1;
+        if (lv >= 3) ln(ctx, st, [[len / 2 - 3, dep], [len / 2 - 3, dep + 4]], 1, 1); });
+      return at(ctx, G.fm, 0, off + dep / 2, () => {});
+    },
+    lights(ctx, G, lv, st) {
+      const n = lv >= 2 ? 10 : 6, N = G.N, d = G.lw / 2 + G.ew + 4, sL = standLen(G, st.fac.seats) / 2 + 3; let first = null;
+      for (let k = 0; k < n; k++) { const f = G.fr(Math.round(k * N / n + N / (2 * n))), dm = (f.p[0] - G.fm.p[0]) * G.fm.tx + (f.p[1] - G.fm.p[1]) * G.fm.ty, sd = (f.p[0] - G.fm.p[0]) * G.fm.nx + (f.p[1] - G.fm.p[1]) * G.fm.ny;
+        if (Math.abs(dm) < sL && Math.abs(sd) < 4) continue; // in front of the main grandstand
+        const hgt = lv >= 2 ? 7 : 5, base = [f.p[0] + f.nx * d, f.p[1] + f.ny * d], head = [base[0] + f.nx * hgt, base[1] + f.ny * hgt];
+        if (st.night && !st.build) { const g = ctx.createRadialGradient(head[0], head[1], 0, head[0], head[1], 22 + 6 * lv); g.addColorStop(0, 'rgba(255,246,176,.55)'); g.addColorStop(1, 'rgba(255,246,176,0)');
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(head[0], head[1], 22 + 6 * lv, 0, 7); ctx.fill(); ctx.restore(); }
+        ln(ctx, st, [base, head], 1, 1);
+        ctx.save(); ctx.translate(head[0], head[1]); ctx.rotate(Math.atan2(f.ny, f.nx) - Math.PI / 2); const hw = lv >= 2 ? 6 : 4.5;
+        if (st.build) { ctx.strokeStyle = st.pal.accent; ctx.setLineDash([1.5, 1.5]); ctx.strokeRect(-hw / 2, 0, hw, 2.5); ctx.setLineDash([]); }
+        else { ctx.fillStyle = st.night || st.pal.glowAlways ? '#fff6b0' : st.pal.line ? st.pal.stand : st.pal.bldg; ctx.fillRect(-hw / 2, 0, hw, 2.5); ctx.strokeStyle = st.pal.ink; ctx.lineWidth = .8; ctx.strokeRect(-hw / 2, 0, hw, 2.5); }
+        ctx.restore(); if (!first) first = head; }
+      return first;
+    },
+    safety(ctx, G, lv, st) {
+      const off = (d, step = 1) => { const o = []; for (let i = 0; i <= G.N; i += step) { const f = G.fr(i); o.push([f.p[0] + f.nx * d, f.p[1] + f.ny * d]); } return o; };
+      const d = G.lw / 2 + G.ew + 1.2;
+      if (lv >= 1) ln(ctx, st, off(d), lv >= 2 ? 1 : .5, lv >= 2 ? 1.2 : .8);
+      if (lv >= 2) ln(ctx, st, off(d + 1.8), .9, .8);
+      if (lv >= 3) { const st2 = lv >= 4 ? 2 : 3; ctx.strokeStyle = st.build ? st.pal.accent : st.pal.ink; ctx.globalAlpha = .75; ctx.lineWidth = .7; ctx.beginPath();
+        for (let i = 0; i < G.N; i += st2) { const f = G.fr(i); ctx.moveTo(f.p[0] + f.nx * (d + 1.8), f.p[1] + f.ny * (d + 1.8)); ctx.lineTo(f.p[0] + f.nx * (d + 4.2), f.p[1] + f.ny * (d + 4.2)); } ctx.stroke(); ctx.globalAlpha = 1; }
+      if (lv >= 4) ln(ctx, st, off(d + 4.2), .8, .7);
+      if (lv >= 5) ln(ctx, st, off(-d), .9, 1.1);
+      const f = G.fr(G.main[1] + 6); return [f.p[0] + f.nx * (d + 3), f.p[1] + f.ny * (d + 3)];
+    },
+    pits(ctx, G, lv, st) {
+      const fi = { p: G.fm.p, tx: G.fm.tx, ty: G.fm.ty, nx: -G.fm.nx, ny: -G.fm.ny }, avail = Math.max(8, G.inDist - G.lw / 2 - G.ew - 3);
+      const off = G.lw / 2 + G.ew + 1.5, pl = G.mainLen * Math.min(.9, .45 + .08 * lv), pd = Math.min(avail * .3, 3 + .4 * lv);
+      at(ctx, fi, 0, off, () => { rr(ctx, st, -pl / 2, 0, pl, pd, 'lot'); if (!st.build) ln(ctx, st, [[-pl / 2 + 2, pd / 2], [pl / 2 - 2, pd / 2]], .6, .6, [3, 2]); });
+      const stalls = 3 + 3 * lv, gd = Math.min(avail * .4, 4 + lv * .8), gl = Math.min(pl * .9, stalls * 5), rows = lv >= 4 ? 2 : 1;
+      for (let r = 0; r < rows; r++) at(ctx, fi, 0, off + pd + 1.5 + r * (gd + 1.5), () => { const n = r ? Math.round(stalls * .6) : stalls, l = r ? gl * .6 : gl; rr(ctx, st, -l / 2, 0, l, gd, 'bldg');
+        if (!st.build) { ctx.fillStyle = st.pal.ink; ctx.globalAlpha = .55; for (let s = 1; s < n; s++) ctx.fillRect(-l / 2 + s * l / n, 0, .6, gd); ctx.globalAlpha = 1; } });
+      return at(ctx, fi, 0, off + pd + gd / 2, () => {});
+    },
+    conc(ctx, G, lv, st) {
+      const n = Math.min(10, 2 * lv), L = standLen(G, st.fac.seats) / 2 + 3; let a = null;
+      for (let k = 0; k < n; k++) { const sgn = k % 2 ? 1 : -1, j = k >> 1, along = sgn * (L + 2 + j * 6.5);
+        if (Math.abs(along) > G.mainLen * .6 + 8) continue;
+        const p = at(ctx, G.fm, along, G.off0, () => { rr(ctx, st, -2.2, 0, 4.4, 3.6, 'conc'); if (!st.build) { ctx.fillStyle = st.pal.ink; ctx.fillRect(-2.2, 0, 4.4, .8); } });
+        if (!a) a = p; }
+      return a;
+    },
+    parking(ctx, G, lv, st, fac) { return lots(ctx, G, lv, st, false); },
+    board(ctx, G, lv, st) {
+      const dir = [G.cen[0] - G.fm.p[0], G.cen[1] - G.fm.p[1]], L = Math.hypot(...dir) || 1, x = G.cen[0] + dir[0] / L * G.inDist * .3, y = G.cen[1] + dir[1] / L * G.inDist * .3;
+      const bw = 10 + 5 * lv, bh = 4 + 2 * lv;
+      ln(ctx, st, [[x, y + bh / 2], [x, y + bh / 2 + 4]], 1, 1);
+      rr(ctx, st, x - bw / 2, y - bh / 2, bw, bh, 'bldg');
+      if (!st.build) { ctx.fillStyle = st.pal.accent; ctx.globalAlpha = .9; const rows = lv >= 3 ? 3 : lv; for (let r = 0; r < rows; r++) ctx.fillRect(x - bw / 2 + 2, y - bh / 2 + 1.5 + r * (bh - 3) / Math.max(1, rows), bw - 4, .9); ctx.globalAlpha = 1; }
+      return [x, y];
+    },
+    drain(ctx, G, lv, st) {
+      const d = G.lw / 2 + G.ew + 1, o = []; for (let i = 0; i <= G.N; i++) { const f = G.fr(i); o.push([f.p[0] - f.nx * d, f.p[1] - f.ny * d]); }
+      ln(ctx, st, o, .45, .7, [1, 3]);
+      const n = 6 * lv; for (let k = 0; k < n; k++) { const q = o[Math.round(k * G.N / n)]; if (st.build) continue; ctx.strokeStyle = st.pal.ink; ctx.globalAlpha = .7; ctx.lineWidth = .7; ctx.strokeRect(q[0] - 1.2, q[1] - 1.2, 2.4, 2.4); ctx.globalAlpha = 1; }
+      if (lv >= 3 && st.oval) for (const s of [.62, .36]) ln(ctx, st, G.sp.concat([G.sp[0]]).map(p => [G.cen[0] + (p[0] - G.cen[0]) * s, G.cen[1] + (p[1] - G.cen[1]) * s]), .3, .7, [4, 3]);
+      return o[Math.round(G.N * .6)];
+    }
+  };
+  // parking (cars) at one end of the track, camping (RVs) at the other, sized by the free space
+  function lotRects(G) {
+    const [x0, y0, x1, y1] = G.bb, w = G.w, h = G.h, side = Math.abs(G.fm.nx) > Math.abs(G.fm.ny) ? (G.fm.nx < 0 ? 'l' : 'r') : (G.fm.ny < 0 ? 't' : 'b');
+    const c = { l: [4, 20, x0 - 6, h - 42], r: [x1 + 2, 20, w - x1 - 6, h - 42], t: [4, 4, w - 8, y0 - 6], b: [4, y1 + 2, w - 8, h - y1 - 6] };
+    return ['l', 'r', 'b', 't'].filter(k => k !== side && c[k][2] >= 9 && c[k][3] >= 9).map(k => c[k]);
+  }
+  function lots(ctx, G, lv, st) {
+    const R = lotRects(G); if (!R.length) return null; const r = rng(17 + lv);
+    const one = (rc, frac, rv) => { const vert = rc[3] > rc[2]; let lw = vert ? Math.min(rc[2], 10 + 6 * frac * 5) : rc[2] * Math.min(1, .25 + .15 * frac * 5), lh = vert ? rc[3] * Math.min(1, .25 + .15 * frac * 5) : Math.min(rc[3], 10 + 6 * frac * 5);
+      const x = rc[0] + (rc[2] - lw) / 2, y = rc[1] + (rc[3] - lh) / 2; rr(ctx, st, x, y, lw, lh, 'lot');
+      if (!st.build) { const cw = rv ? 5.5 : 2.6, ch = rv ? 2.4 : 1.8; for (let yy = y + 2; yy + ch < y + lh - 1.5; yy += ch + 2) for (let xx = x + 2; xx + cw < x + lw - 1.5; xx += cw + 1.4) if (r() > .3) {
+          ctx.fillStyle = rv ? (st.pal.line ? st.pal.ink : st.pal.bldg) : st.pal.cars[(r() * st.pal.cars.length) | 0]; ctx.fillRect(xx, yy, cw, ch); if (rv && !st.pal.line) { ctx.fillStyle = st.pal.ink; ctx.globalAlpha = .5; ctx.fillRect(xx, yy, 1.2, ch); ctx.globalAlpha = 1; } } }
+      return [x + lw / 2, y + lh / 2]; };
+    const a = one(R[0], lv / 5, false); if (lv >= 2 && R[1]) one(R[1], (lv - 1) / 4, true);
+    return a;
+  }
+  function crane(ctx, st, at, txt) {
+    if (!at) return; let [x, y] = at; x = Math.max(16, Math.min(st.w - 30, x)); y = Math.max(21, Math.min(st.h - 6, y)); const c = st.pal.accent;
+    ctx.strokeStyle = c; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 14); ctx.moveTo(x - 4, y - 13); ctx.lineTo(x + 11, y - 13); ctx.moveTo(x, y - 16); ctx.lineTo(x - 4, y - 13); ctx.moveTo(x, y - 16); ctx.lineTo(x + 11, y - 13);
+    ctx.moveTo(x + 9, y - 13); ctx.lineTo(x + 9, y - 7); ctx.moveTo(x - 2, y); ctx.lineTo(x + 2, y); ctx.stroke(); ctx.fillStyle = c; ctx.fillRect(x + 7.8, y - 7, 2.4, 2);
+    ctx.font = 'bold 9px ui-monospace,Menlo,Consolas,monospace'; ctx.textAlign = 'left'; const tw = ctx.measureText(txt).width; let lx = Math.min(st.w - tw - 4, x + 12);
+    ctx.fillStyle = st.bg; ctx.globalAlpha = .85; ctx.fillRect(lx - 2, y - 6.5, tw + 4, 10); ctx.globalAlpha = 1; ctx.fillStyle = c; ctx.fillText(txt, lx, y + 1);
+  }
+  function roadworks(ctx, T, geo, G, lw, st, p) {
+    ctx.save(); path(ctx, T, geo.poly); ctx.strokeStyle = hatch(ctx, st.pal.accent); ctx.lineWidth = lw * .9; ctx.globalAlpha = .8; ctx.stroke(); ctx.restore();
+    if (p.track && p.track.kind === 'oval' && st.oval) { const g2 = geometry(p.track); ctx.save(); ctx.setLineDash([5, 3]); path(ctx, T, g2.poly); ctx.strokeStyle = st.pal.accent; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); }
+    const n = 14; for (let k = 0; k < n; k++) { const f = G.fr(Math.round(k * G.N / n)); for (const s of [1, -1]) { const d = s * (lw / 2 - 2), x = f.p[0] + f.nx * d, y = f.p[1] + f.ny * d;
+      ctx.fillStyle = '#ff7a1a'; ctx.beginPath(); ctx.moveTo(x, y - 2.6); ctx.lineTo(x + 2, y + 1.6); ctx.lineTo(x - 2, y + 1.6); ctx.fill(); } }
+    for (const i of [0, Math.round(G.N / 2)]) { const f = G.fr(i); ctx.save(); ctx.translate(f.p[0], f.p[1]); ctx.rotate(Math.atan2(f.ny, f.nx)); const L = lw + 6;
+      for (let s = 0; s < 5; s++) { ctx.fillStyle = s % 2 ? '#fff' : '#e02020'; ctx.fillRect(-L / 2 + s * L / 5, -1.5, L / 5, 3); } ctx.restore(); }
+    return [G.cen[0], G.cen[1]];
+  }
+  const FX_ORDER = ['parking', 'drain', 'safety', 'pits', 'seats', 'conc', 'suites', 'board', 'lights'];
+  function facilities(ctx, T, geo, lw, w, h, th, t, opt) {
+    const G = fxGeo(T, geo, lw, w, h, th), pal = FX[cur] || FX.classic, fac = opt.fac, base = { pal, fac, w, h, bg: th.bg, night: !!opt.night, oval: t.kind === 'oval' };
+    if (opt.night && !pal.line) { ctx.fillStyle = 'rgba(0,0,30,.28)'; ctx.fillRect(0, 0, w, h); }
+    const projs = (opt.projects || []).filter(p => p.type === 'fac' && FXD[p.key]);
+    // scaffolds first so finished parts sit on top of them
+    FX_ORDER.forEach(k => { const p = projs.find(q => q.key === k); if (p) FXD[k](ctx, G, p.level, Object.assign({}, base, { build: true, a: p.active ? 1 : .45 }), fac); });
+    FX_ORDER.forEach(k => { if ((fac[k] || 0) > 0 || k === 'seats') FXD[k](ctx, G, fac[k] || 0, base, fac); });
+    if (!opt.mini) projs.forEach(p => { const a = FXD[p.key](ctx, G, p.level, Object.assign({}, base, { build: true, quiet: true }), fac);
+      crane(ctx, base, a, p.active ? Math.round((p.weeks - p.left) / p.weeks * 100) + '%' : 'QUEUED'); });
+    (opt.projects || []).filter(p => p.type !== 'fac').forEach(p => { const a = roadworks(ctx, T, geo, G, lw, base, p);
+      if (!opt.mini) crane(ctx, base, a, p.active ? Math.round((p.weeks - p.left) / p.weeks * 100) + '%' : 'QUEUED'); });
+  }
   let cur = 'blueprint';
   try { const v = localStorage.getItem('trackowner_theme'); if (THEMES[v]) cur = v; } catch (e) {}
   function setTheme(id) { if (!THEMES[id]) id = 'classic'; cur = id; try { localStorage.setItem('trackowner_theme', id); } catch (e) {} return id; }
@@ -191,7 +363,9 @@ const Track = (() => {
     ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
     if (th.grid) { ctx.lineWidth = 1; for (let g = 0; g < Math.max(w, h); g += 12) { ctx.strokeStyle = g % 60 ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.18)';
       ctx.beginPath(); ctx.moveTo(g + .5, 0); ctx.lineTo(g + .5, h); ctx.moveTo(0, g + .5); ctx.lineTo(w, g + .5); ctx.stroke(); } }
-    const T = fitT(geo.poly, w, h, t.kind === 'spline', th.pad);
+    fxOn = !!opt.fac;
+    const fpad = fxOn ? Math.max(th.pad || 22, Math.round(Math.min(w, h) * (opt.mini ? .17 : .23))) : th.pad;
+    const T = fitT(geo.poly, w, h, t.kind === 'spline', fpad, fxOn ? Math.round(Math.min(w, h) * .1) : 0);
     const lw = Math.max(6, Math.min(20, (t.width / 50) * Math.min(w, h) * 0.06)) * (th.lwMul || 1);
     if (th.pre) th.pre(ctx, w, h, T, geo, lw, t);
     const surf = (CATEGORIES[t.cat].surfaces.find(s => s.id === t.surface) || CATEGORIES[t.cat].surfaces[0]);
@@ -215,7 +389,8 @@ const Track = (() => {
       ctx.beginPath(); geo.poly.forEach((p, i) => { const pa = geo.poly[(i - 1 + N) % N], pb = geo.poly[(i + 1) % N], tx = pb[0] - pa[0], ty = pb[1] - pa[1], L = Math.hypot(tx, ty) || 1;
         const off = Math.max(-0.32, Math.min(0.32, sk[i] * 0.6)) * lw; const [x, y] = P(T, p); const px = x - ty / L * off, py = y + tx / L * off; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
       ctx.closePath(); ctx.strokeStyle = th.racing; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]); }
-    if (th.lights) { let cx = 0, cy = 0; geo.poly.forEach(p => { cx += p[0]; cy += p[1]; }); const c = P(T, [cx / N, cy / N]);
+    if (fxOn) facilities(ctx, T, geo, lw, w, h, th, t, opt);
+    if (th.lights && !fxOn) { let cx = 0, cy = 0; geo.poly.forEach(p => { cx += p[0]; cy += p[1]; }); const c = P(T, [cx / N, cy / N]);
       ctx.shadowColor = th.lights; ctx.shadowBlur = 8; ctx.fillStyle = th.lights;
       for (let i = 0; i < N; i += 12) { const [x, y] = P(T, geo.poly[i]), dx = x - c[0], dy = y - c[1], L = Math.hypot(dx, dy) || 1;
         ctx.beginPath(); ctx.arc(x + dx / L * (lw * 0.5 + 9), y + dy / L * (lw * 0.5 + 9), 2.2, 0, 7); ctx.fill(); }
@@ -227,7 +402,7 @@ const Track = (() => {
         ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + ux * sq, oy + uy * sq); ctx.lineTo(ox + ux * sq + vx * sq, oy + uy * sq + vy * sq); ctx.lineTo(ox + vx * sq, oy + vy * sq); ctx.fill(); } }
     else { if (th.glow) { ctx.shadowColor = th.sf; ctx.shadowBlur = 10; } ctx.strokeStyle = th.sf; ctx.lineWidth = 3; ctx.beginPath();
       ctx.moveTo(a[0] + Math.cos(ang) * lw * .7, a[1] + Math.sin(ang) * lw * .7); ctx.lineTo(a[0] - Math.cos(ang) * lw * .7, a[1] - Math.sin(ang) * lw * .7); ctx.stroke(); ctx.shadowBlur = 0; }
-    if (th.dims) { // technical-drawing dimension marks: track width at S/F + overall length label
+    if (th.dims && !opt.mini) { // technical-drawing dimension marks: track width at S/F + overall length label
       const ux = Math.cos(ang), uy = Math.sin(ang), r = lw / 2, ex = a[0] + ux * (r + 16), ey = a[1] + uy * (r + 16);
       ctx.strokeStyle = th.sf; ctx.fillStyle = th.sf; ctx.lineWidth = 1; ctx.beginPath();
       const bx = b[0] - a[0], by = b[1] - a[1], bl = Math.hypot(bx, by) || 1, tx = bx / bl * 14, ty = by / bl * 14;
@@ -269,14 +444,14 @@ const Track = (() => {
     ctx.fillStyle = th.sf; ctx.textAlign = 'left'; ctx.fillText(lbl, lx + 5, ly + .5); ctx.textBaseline = 'alphabetic';
   }
   // top-down race view: cars finish in `order` (array of car indexes by finish)
-  function animate(cv, t, geo, cars, order, laps, onTick, onDone) {
+  function animate(cv, t, geo, cars, order, laps, onTick, onDone, dopt) {
     const dur = 16000, start = performance.now(), N = geo.poly.length, shownLaps = Math.min(laps, 12);
     const rank = []; order.forEach((ci, r) => rank[ci] = r);
     const wob = cars.map(() => [(Math.random() - .5) * 0.5, Math.random() * 6]);
     let raf, stopped = false;
     function frame(now) {
       if (stopped) return;
-      const tt = Math.min(1, (now - start) / dur), d = draw(cv, t, geo), { ctx, T } = d, th = THEMES[cur], pos = [];
+      const tt = Math.min(1, (now - start) / dur), d = draw(cv, t, geo, dopt || {}), { ctx, T } = d, th = THEMES[cur], pos = [];
       const prog = cars.map((c, i) => Math.max(0, (shownLaps - rank[i] * 0.045) * tt + wob[i][0] * Math.sin(Math.PI * tt) * Math.sin(tt * 9 + wob[i][1])));
       prog.forEach((p, i) => { const f = (p % 1) * N, i0 = Math.floor(f) % N, i1 = (i0 + 1) % N, u = f - Math.floor(f);
         const q = [geo.poly[i0][0] * (1 - u) + geo.poly[i1][0] * u, geo.poly[i0][1] * (1 - u) + geo.poly[i1][1] * u]; const [x, y] = P(T, q);

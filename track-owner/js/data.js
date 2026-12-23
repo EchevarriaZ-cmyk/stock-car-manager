@@ -1,6 +1,7 @@
 // Track Owner — static game data
-const VERSION = '0.2';
+const VERSION = '0.3';
 const CHANGELOG = [
+  '0.3 — Your track grows on the map: grandstands, lights, SAFER walls and catch fence, pit road and garages, suites, parking and camping, concessions, scoreboard and drainage are drawn around the track by level. Projects show as scaffolding with a crane and % done. New Track History gallery saves a snapshot every time a project finishes.',
   '0.2 — Career mode: every career starts at a small dirt bullring. Track reshapes, paving and every facility upgrade are construction projects that take weeks, close or limit the track, and use build crews. New track types unlock with cash, prestige and seasons owned.',
   '0.1 — First playable: 5 categories, templates, track editor, ratings, contract ladders, weekly season loop, race-day sim + watch view, save/export.'
 ];

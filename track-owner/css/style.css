@@ -239,3 +239,10 @@ body.th-blueprint .proj .meter i{background:repeating-linear-gradient(45deg,#ffd
 /* v1.11 (SCM): back to the Stock Car Manager main menu */
 #top button.home{min-height:48px;height:48px;padding:0 10px;background:#15171b;color:#ffe600;border:2px solid #ffe600;font-family:Impact,sans-serif;font-size:15px;font-weight:normal;letter-spacing:.5px;white-space:nowrap}
 button.pri.home{font-family:Impact,sans-serif;font-weight:normal;letter-spacing:.5px}
+
+/* v0.3: Track History gallery */
+.hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:6px}
+.hcard{padding:6px;margin:0}.hcard canvas{width:100%;aspect-ratio:2/1;display:block;border-radius:4px}
+.hcard .hl{font-size:12px;margin-top:4px;line-height:1.25}.hcard.now{outline:2px solid var(--clay,#ffd21f)}
+body.th-blueprint .hcard canvas{border:1px solid #eaf3ff;border-radius:0}
+canvas.prev.wide{aspect-ratio:3/1;max-height:calc(100dvh - 150px)}

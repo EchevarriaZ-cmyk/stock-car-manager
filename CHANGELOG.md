@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.12 — TRACK OWNER: TRACK VISUALS (Dec 23, 2026)
+- **Facilities on the track drawing (Track Owner v0.3):** the Track tab map now draws every facility by level — grandstands (more/longer/deeper sections, roofs from Lv4, backstretch stands from Lv3, turn stands from Lv5), light towers (6 at Lv1, 10 at Lv2; they glow in the race view when lights are installed), SAFER/catch fence (outer wall becomes a double line, then a fence pattern, then an inner SAFER wall), pit road and garages (more stalls per level, a second row from Lv4), a suites/media tower behind the main stand, parking and camping lots with rows of cars and RVs, concession stands along the concourse, an infield scoreboard and drainage (drains, then infield grading). Works in every theme; Blueprint draws them as line drawings.
+- **Under construction:** queued and active projects are drawn in place as hatched scaffolding with a small crane and % done (queued ones faded and marked QUEUED). Track rebuilds and conversions show a hatched surface, cones, barriers and the new layout as a dashed outline.
+- **Track History:** new button on the Track tab opens a gallery of snapshots, one per finished project (e.g. "S1 W4 – Lights installed"), oldest first. The save stores data (layout + facility levels + season/week), not images. Older saves start their history with the current state.
+- The Track tab map is now full width. Service worker cache bumped to scm-1.12.
+
 ## v1.11 — TRACK OWNER MODE (Dec 23, 2026)
 - **Track Owner is now a mode of the main game:** a TRACK OWNER button on the hub's bottom bar (keyboard: T) opens Track Owner (`/track-owner/`, same origin and PWA). Start at a small dirt bullring and grow it into a track the big series want.
 - **Link between modes:** when a Track Owner save exists, the button shows a one-line status from it (track name, season, week, cash), read safely from `trackowner_save` (missing or old saves just show NEW MODE).

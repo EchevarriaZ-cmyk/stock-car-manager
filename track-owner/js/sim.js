@@ -14,9 +14,21 @@ const Sim = (() => {
     const st = STARTER, track = { cat: st.cat, kind: 'oval', name: st.name, shape: st.shape, length: st.length, banking: st.banking, width: st.width, surface: st.surface };
     const S = { v: VERSION, cat: st.cat, track, fac: Object.assign({}, st.fac), cash: st.cash, week: 1, season: 1, prestige: st.prestige,
       contracts: [], cal: {}, cooldown: {}, set: { ticket: 1, conc: 1, staff: 2, mkt: 1000 }, loan: 0, log: [], last: null, tut: 0, events: 0,
-      projects: [], crews: 1, pseq: 0, missed: 0 };
+      projects: [], crews: 1, pseq: 0, missed: 0, history: [] };
+    snap(S, `${track.name} opened`);
     S.log.unshift(`Season 1: you bought ${track.name}, a ${track.length}-mile dirt bullring with ${SEATS[0].toLocaleString()} seats. Cash ${money(st.cash)}.`);
     return S;
+  }
+  // Track History: small data snapshots (not images) taken whenever a project finishes
+  function snap(S, label) { S.history = S.history || []; S.history.push({ season: S.season, week: S.week, label, cat: S.cat, track: JSON.parse(JSON.stringify(S.track)), fac: Object.assign({}, S.fac) });
+    if (S.history.length > 80) S.history.splice(1, 1); }
+  function milestone(p, S) {
+    if (p.type === 'fac') { if (p.key === 'seats') return `Grandstands: ${SEATS[p.level].toLocaleString()} seats`;
+      if (p.key === 'lights') return p.level === 1 ? 'Lights installed' : 'TV lighting installed';
+      if (p.key === 'pits' && p.level === 1) return 'Pit road opened';
+      return `${FACILITIES[p.key].name} Lv${p.level}`; }
+    if (p.type === 'convert') return `Grand opening: ${CATEGORIES[p.cat].name}`;
+    return 'Track rebuilt';
   }
   // Older saves (v0.1) keep their track; they just gain the construction system.
   function migrate(S) {
@@ -24,7 +36,8 @@ const Sim = (() => {
     S.fac = Object.assign({ board: 0, drain: 0 }, S.fac);
     if (!Array.isArray(S.projects)) S.projects = [];
     if (!S.crews) S.crews = 1; if (!S.pseq) S.pseq = 0; if (!S.missed) S.missed = 0;
-    if (S.v !== VERSION) { S.log = S.log || []; S.log.unshift(`Save upgraded to v${VERSION}: building now takes time.`); S.v = VERSION; }
+    if (!Array.isArray(S.history) || !S.history.length) { S.history = []; snap(S, 'Track history begins'); }
+    if (S.v !== VERSION) { S.log = S.log || []; S.log.unshift(`Save upgraded to v${VERSION}: ${S.v === '0.1' ? 'building now takes time.' : 'your facilities now show on the track map.'}`); S.v = VERSION; }
     return S;
   }
   function money(n) { const a = Math.abs(n), s = n < 0 ? '-' : ''; return s + '$' + (a >= 1e6 ? (a / 1e6).toFixed(2) + 'M' : a >= 1e4 ? Math.round(a / 1e3) + 'K' : Math.round(a).toLocaleString()); }
@@ -252,6 +265,7 @@ const Sim = (() => {
       S.prestige = Math.round(S.prestige * 0.85);
       S.log.unshift(`W${S.week}: ✔ grand opening — you now run a ${CATEGORIES[p.cat].name}! Sign new contracts.`);
     }
+    snap(S, milestone(p, S));
   }
-  return { migrate, timeline, weekStatus, impact, trackBusy, facPlan, startFac, reshapePlan, convertPlan, start, cancel, hireCrew, missPenalty, newState, ratings, unmet, bidChance, accept, bid, nextWeek, buildCost, trackValue, facValue, money, contractById, canStartNow, absWeek, makeTrack, clamp };
+  return { snap, migrate, timeline, weekStatus, impact, trackBusy, facPlan, startFac, reshapePlan, convertPlan, start, cancel, hireCrew, missPenalty, newState, ratings, unmet, bidChance, accept, bid, nextWeek, buildCost, trackValue, facValue, money, contractById, canStartNow, absWeek, makeTrack, clamp };
 })();
