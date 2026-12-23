@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.11 — TRACK OWNER MODE (Dec 23, 2026)
+- **Track Owner is now a mode of the main game:** a TRACK OWNER button on the hub's bottom bar (keyboard: T) opens Track Owner (`/track-owner/`, same origin and PWA). Start at a small dirt bullring and grow it into a track the big series want.
+- **Link between modes:** when a Track Owner save exists, the button shows a one-line status from it (track name, season, week, cash), read safely from `trackowner_save` (missing or old saves just show NEW MODE).
+- **Back to the team:** Track Owner has a ◀ MAIN MENU button in its top bar and a TEAM HQ · MAIN MENU button on its Menu screen; both save and return to the Stock Car Manager hub.
+- **Saves stay separate:** the career save and `trackowner_save` are never touched by the other mode.
+- Service worker cache bumped to scm-1.11 and now caches the Track Owner files for offline play.
+
 ## v1.10 — TEAM HQ (Nov 27, 2026)
 - **Team HQ:** the FACILITIES tile on the hub is now TEAM HQ, a top-down pixel-art campus for your race shop (you are the owner, never the driver). Ten plots: team office, shop, engine dept, wind tunnel, chassis rig, simulator, pit crew center, merch store, fan zone and hospitality suites. Buildings grow with level (bigger footprint, lit windows from LV 3, haulers from LV 4, flags from LV 5) and show a crane while under construction. Tap a building for its level, effect, next level and an upgrade button.
 - **No duplicate systems:** the seven facilities ARE the HQ buildings. Upgrading in HQ calls the same construction as the Facilities list (still there under LIST VIEW), with the same cost, build time and upkeep. The FAN SHOP facility is now called the MERCH STORE.

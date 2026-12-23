@@ -11,9 +11,9 @@
   function importCode(code) { const s = JSON.parse(decodeURIComponent(escape(atob(code.trim())))); const m = Sim.migrate(s); if (!m) throw new Error('bad'); return m; }
 
   function topbar() {
-    if (!S) return `<div class="brand">TRACK <b>OWNER</b></div><div class="spacer"></div><span class="stat">v${VERSION}</span>`;
+    if (!S) return `<button class="home" data-a="home" aria-label="Back to Stock Car Manager main menu">◀ MAIN MENU</button><div class="brand">TRACK <b>OWNER</b></div><div class="spacer"></div><span class="stat">v${VERSION}</span>`;
     const r = Sim.ratings(S);
-    return `<div class="brand">TRACK <b>OWNER</b></div>
+    return `<button class="home" data-a="home" aria-label="Back to Stock Car Manager main menu">◀ MAIN MENU</button><div class="brand">TRACK <b>OWNER</b></div>
       <span class="stat cash ${S.cash < 0 ? 'neg' : ''}">Cash <b>${M(S.cash)}</b></span>
       <span class="stat">S${S.season} <b>Wk ${S.week}/${SEASON_WEEKS}</b></span>
       <span class="stat">Prestige <b>${Math.round(S.prestige)}</b></span>
@@ -104,7 +104,7 @@
         <h3>Loans</h3><div class="stat">Owed ${M(S.loan)} · 0.15%/week interest</div><div class="row" style="margin-top:4px"><button data-a="loan" data-v="250000">+ $250K</button><button data-a="loan" data-v="1000000">+ $1M</button><button data-a="repay" ${S.loan && S.cash > 0 ? '' : 'disabled'}>Repay</button></div></div></div>`;
     },
     menu() {
-      return `<div class="cols"><div class="card"><h3>Save</h3><div class="row"><button class="go" data-a="save">💾 Save now</button><button data-a="export">Export code</button><button data-a="import">Import code</button></div>
+      return `<div class="cols"><div class="card"><h3>Stock Car Manager</h3><div class="row"><button class="pri home" data-a="home">◀ TEAM HQ · MAIN MENU</button></div><small class="stat" style="white-space:normal">Your team career and this track are saved separately.</small><h3>Save</h3><div class="row"><button class="go" data-a="save">💾 Save now</button><button data-a="export">Export code</button><button data-a="import">Import code</button></div>
         <textarea id="code" placeholder="Export code appears here — or paste one and press Import"></textarea>
         <div class="row" style="margin-top:6px"><button data-a="tutorial">Replay tutorial</button><button class="clay" data-a="newgame">New game</button></div><div id="menuMsg" class="stat"></div></div>
         <div class="card"><h3>Style (preview)</h3><div class="row">${Object.entries(Track.THEMES).map(([id, th]) => `<button data-a="theme" data-v="${id}" class="${Track.theme === id ? 'sel' : ''}">${th.name}</button>`).join('')}</div></div>
@@ -212,6 +212,7 @@
   function act(a, v) {
     switch (a) {
       case 'nav': screen = v; break;
+      case 'home': save(); location.href = '../'; return;
       case 'continue': S = load(); screen = 'hq'; break;
       case 'start': S = Sim.newState(); screen = 'hq'; save(); render(); tutorial(); return;
       case 'next': { const rep = Sim.nextWeek(S); save(); render(); if (rep.event) showResults(rep);

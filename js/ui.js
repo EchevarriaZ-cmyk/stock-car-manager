@@ -165,8 +165,27 @@ const UI = (() => {
         <button class="biz-btn" data-act="${has ? 'go' : 'needCareer'}" data-arg="business" aria-label="Business"${has ? KB('b', 'B') : ''}>${has && typeof Biz !== 'undefined' ? Biz.badgeHTML(2) : ''}${T('BUSINESS', 2, SH)}${has && typeof Biz !== 'undefined' && Biz.alerts() ? '<span class="newdot">' + Biz.alerts() + '</span>' : ''}</button>
         <button class="free-btn" data-act="go" data-arg="free" aria-label="Free Mode"${KB('q', 'Q')}>${T('FREE\nMODE', 2, SH)}</button>
         <button class="free-btn lg-btn" data-act="go" data-arg="league" aria-label="Owner League"${KB('o', 'O')}>${T('OWNER\nLEAGUE', 2, SH)}</button>
+        ${trackOwnerBtn()}
         <button class="set-btn" data-act="go" data-arg="settings" aria-label="Settings"${KB('s', 'S')}>${PW.icon('gear', 2)}</button>
         <button class="ver-btn" data-act="go" data-arg="updates" aria-label="Update log">${T('V' + DATA.VERSION, 2, SH)}${seenVersion() !== DATA.VERSION ? '<span class="newdot">NEW</span>' : ''}</button></div></div>`);
+  }
+
+  // ---------- v1.11: TRACK OWNER MODE (its own page at ./track-owner/, own save 'trackowner_save') ----------
+  function trackOwnerStatus() {
+    try {
+      const raw = localStorage.getItem('trackowner_save'); if (!raw) return null;
+      const t = JSON.parse(raw); if (!t || typeof t !== 'object') return null;
+      const name = t.track && typeof t.track.name === 'string' ? t.track.name.trim() : '';
+      const sea = +t.season, wk = +t.week, cash = +t.cash;
+      if (!name || !isFinite(sea) || !isFinite(wk) || !isFinite(cash)) return null;
+      const a = Math.abs(cash); const c = (cash < 0 ? '-$' : '$') + (a >= 1e6 ? (a / 1e6).toFixed(a < 1e7 ? 2 : 1) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'K' : Math.round(a));
+      return { name: name.toUpperCase().slice(0, 40), line: 'S' + sea + ' WK ' + wk + ' ' + c };
+    } catch (e) { return null; }
+  }
+  function trackOwnerBtn() {
+    const st = trackOwnerStatus();
+    const label = st ? st.name + ' - ' + st.line : 'NEW: RUN YOUR OWN TRACK';
+    return `<button class="free-btn to-btn" data-act="trackOwner" aria-label="Track Owner mode: ${U.esc(label)}" title="${U.esc(label)}"${KB('t', 'T')}>${T('TRACK OWNER', 2, SH)}<span class="to-st${st ? '' : ' neon'}">${U.esc(st ? st.line + ' - ' + st.name : 'NEW MODE')}</span></button>`;
   }
 
   // ---------- CAREER MODE: PIT WALL DASHBOARD (v1.2) ----------
@@ -1121,6 +1140,7 @@ const UI = (() => {
   function refresh() { const f = SCREENS[ui.screen]; if (f && ui.screen !== 'race') f(); }
   const A = {
     go: (a) => go(a), closeModal, confirmYes: () => { const cb = confirmCb; closeModal(); if (cb) cb(); },
+    trackOwner: () => { closeModal(); location.href = 'track-owner/'; },
     needCareer: () => toast('START A CAREER FIRST - ' + TAP() + ' NEW CAREER'),
     ncMode: (m) => { ui.nc.step = m; newCareerScreen(); },
     ncBack: () => { ui.nc.step = 'mode'; newCareerScreen(); },

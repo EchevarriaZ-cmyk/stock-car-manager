@@ -1,5 +1,5 @@
 // Stock Car Manager offline support. Network first, so updates arrive; cache when offline.
-const CACHE = 'scm-1.10';
+const CACHE = 'scm-1.11';
 const FILES = [
 "./",
 "index.html",
@@ -31,7 +31,14 @@ const FILES = [
 "js/tutorial.js",
 "js/ui.js",
 "js/util.js",
-"js/view.js"
+"js/view.js",
+"track-owner/",
+"track-owner/index.html",
+"track-owner/css/style.css",
+"track-owner/js/data.js",
+"track-owner/js/track.js",
+"track-owner/js/sim.js",
+"track-owner/js/ui.js"
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
